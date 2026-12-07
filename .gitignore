@@ -1,0 +1,7 @@
+__pycache__/
+.pytest_cache/
+.venv/
+clinic.db
+.env
+logs/
+*Zone.Identifier
