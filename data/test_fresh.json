@@ -1,0 +1,42 @@
+{
+ "book": [
+  "please arrange a visit for me next week",
+  "i'd like a consultation with the skin doctor",
+  "could i get an appointment with dr das",
+  "i need to see the pediatrician soon",
+  "fix me a slot with the heart doctor",
+  "want to come in for a checkup on saturday"
+ ],
+ "info": [
+  "what is dr khan's consultation fee",
+  "which days does the cardiologist come",
+  "are you open on sundays",
+  "do you have parking for bikes",
+  "how do i get to your clinic",
+  "what documents should i carry"
+ ],
+ "cancel": [
+  "scratch my appointment please",
+  "i have to drop my booking for tomorrow",
+  "cancel a102 for me",
+  "can't attend, so please remove the visit",
+  "i do not need my consultation anymore",
+  "kindly void booking A104"
+ ],
+ "reschedule": [
+  "i'd like to change my visit to monday",
+  "can we push booking a101 to next friday",
+  "need to shift my consultation by a day",
+  "could i have a different date for my appointment",
+  "please reschedule my slot to the morning",
+  "move a103 to wednesday"
+ ],
+ "view": [
+  "can you pull up booking a101",
+  "show me everything about my appointment",
+  "do i have any upcoming visits",
+  "what is booked under my name",
+  "give me the details for a104",
+  "check my booking status"
+ ]
+}
