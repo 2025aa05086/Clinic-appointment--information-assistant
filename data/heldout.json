@@ -1,0 +1,52 @@
+{
+ "book": [
+  "could you set up a consultation",
+  "i'd like to visit the heart specialist",
+  "get me a slot with a physician",
+  "arrange a checkup for my child",
+  "i need to consult an orthopedist",
+  "help me get an appointment",
+  "can i see dr shah",
+  "i want to take an appointment on monday"
+ ],
+ "info": [
+  "what do you charge for skin problems",
+  "who is the bone doctor",
+  "what hours is dr rao in",
+  "do you have a heart specialist",
+  "is there wheelchair access",
+  "what is the clinic address",
+  "do you accept cashless insurance",
+  "how can i contact the clinic"
+ ],
+ "cancel": [
+  "i can't make it, scrap my booking",
+  "please annul my visit",
+  "i won't be coming",
+  "cancel the one on friday",
+  "i don't want the appointment any more",
+  "kindly cancel booking A103",
+  "drop my booking",
+  "call off the consultation"
+ ],
+ "reschedule": [
+  "can we do my visit on another day",
+  "move it to next week",
+  "i need a different time for my booking",
+  "delay my consultation",
+  "change booking A101 to thursday",
+  "shift my slot to the evening",
+  "postpone it by a day",
+  "i want to rebook for friday"
+ ],
+ "view": [
+  "where can i see my appointment details",
+  "tell me the details of my booking",
+  "what time is my appointment",
+  "show me booking A105",
+  "i want to check my upcoming appointment",
+  "lookup A101 for me",
+  "list all my bookings",
+  "what is the status of my visit"
+ ]
+}
