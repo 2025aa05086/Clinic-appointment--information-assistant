@@ -9,7 +9,7 @@ Task-oriented assistant for a **mock clinic directory** with **simulated appoint
 | 1 | K PRADEEP | 2025aa05086 | Language understanding (`clinic/nlu.py`, `data/`) |
 | 2 | SHAIK JAVEED ANSARI | 2024ad05150 | Dialogue management (`clinic/dialogue.py`) |
 | 3 | RAJAGOPALAN V | 2025aa05432 | Data, directory, LLM layer (`clinic/db.py`, `clinic/directory.py`, `clinic/llm_nlu.py`) |
-| 4 | BRAJESH KUMAR | 2025aa05047 | Interface, launcher, logging, evaluation (`app.py`, `start.py`, `clinic/turnlog.py`, `scripts/`) |
+| 4 | BRAJESH KUMAR | 2025aa05047 | Interface, launcher, logging, evaluation (`app.py`, `start.py`, `clinic/turnlog.py`, `Scripts/`) |
 
 Repository: https://github.com/2025aa05086/Clinic-appointment--information-assistant
 
@@ -29,7 +29,7 @@ No API keys or environment variables are needed (see `.env.example`).
 ## Run
     streamlit run app.py             # chat UI at http://localhost:8501
     python -m pytest -v              # 72 tests
-    python scripts/evaluate.py       # five use-case transcripts, negative cases, metrics
+    python Scripts/evaluate.py       # five use-case transcripts, negative cases, metrics
 
 `clinic.db` (bookings) is created on first start; delete it to reset. Every chat turn is appended
 to `logs/turns.jsonl` (git-ignored).
@@ -43,12 +43,16 @@ back to the rules. The LLM never writes to the database and never skips the yes/
     ollama pull qwen2.5:3b           # about 2 GB; qwen2.5:1.5b is lighter, qwen2.5:7b is stronger
     export NLU_BACKEND=hybrid        # or use the sidebar toggle in the app (Windows: set NLU_BACKEND=hybrid)
     python start.py
-    python scripts/evaluate.py --llm # rules vs hybrid accuracy on the held-out phrases
+    python Scripts/evaluate.py --llm --runs 3   # rules vs hybrid on the dev and fresh intent sets and slots, 3 runs
 Settings: `NLU_BACKEND`, `OLLAMA_HOST`, `OLLAMA_MODEL`, `OLLAMA_TIMEOUT` (see `.env.example`).
 Requests use temperature 0 and seed 0. Record the exact model tag and `ollama --version` with any
 results you report. Tests use a fake transport and never need Ollama.
 
-## Use cases (scripted in scripts/scenarios.py)
+Measured on 2026-12-11 with `qwen2.5:3b` (Q4_K_M, Ollama 0.40.21, RTX 4050 Laptop GPU, 3 runs, identical accuracy):
+dev intents 37/40 (rules only 40/40), fresh intents 26/30 (rules only 26/30), slots 8/8, about 0.5 s per
+LLM call. The 3B model does not beat the rules, so hybrid mode stays off by default.
+
+## Use cases (scripted in Scripts/Scenario.py)
 | ID | Scenario | Shows |
 |---|---|---|
 | UC1 | Directory query: "When is the skin doctor available?" then "And the fee?" | answers, context carry-over |
@@ -70,7 +74,7 @@ Negative cases: past date, unknown booking ID, invalid date (31 Feb), emergency 
 - `clinic/llm_nlu.py` optional Ollama client + validation (hybrid mode)
 - `clinic/turnlog.py` JSONL turn logging
 - `start.py` (+ `start.sh`, `start.bat`) cross-platform launcher
-- `app.py` Streamlit chat interface with a New chat button; `scripts/` transcripts + metrics; `tests/` pytest suite
+- `app.py` Streamlit chat interface with a New chat button; `Scripts/` transcripts + metrics; `tests/` pytest suite
 - `data/intents.json` training phrases; `data/heldout.json` separate evaluation phrases
 
 ## AI assistance
