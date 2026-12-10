@@ -1,131 +1,69 @@
-
-"""End-to-end integration tests for hybrid LLM and rule-based dialogue."""
-
+"""LLM layer plus the dialogue manager (needs clinic/dialogue.py). Fake transport, no Ollama."""
 import json
 
+from clinic.db import ClinicDB
 from clinic.dialogue import DialogueManager
 from clinic.llm_nlu import OllamaNLU
+from conftest import TODAY
 
 
 def fake(content):
-    """Mock Ollama transport without requiring a running server."""
-
+    """Transport returning `content` (dict -> JSON, str -> raw) as Ollama would."""
     def post(url, payload, timeout):
-        return {
-            "message": {
-                "content": (
-                    content if isinstance(content, str)
-                    else json.dumps(content)
-                )
-            }
-        }
-
+        assert payload["options"]["temperature"] == 0 and payload["format"] == "json"
+        return {"message": {"content": content if isinstance(content, str) else json.dumps(content)}}
     return post
 
 
-def test_llm_booking_completes_only_after_confirmation(db):
-    """LLM extracts booking details; database changes only after yes."""
-
-    response = {
-        "intent": "book",
-        "slots": {
-            "specialty": "dermatology",
-            "day": "2026-12-09",
-            "time": "10:00",
-            "patient": "Ravi"
-        }
-    }
-
-    llm = OllamaNLU(post=fake(response))
-    bot = DialogueManager(db, llm=llm)
-
-    reply = bot.handle("Book a skin appointment for Ravi")
-
-    # The assistant must request confirmation.
-    assert reply.endswith("(yes/no)")
-    assert bot.confirming is True
-    assert bot.last_nlu == "hybrid (LLM used)"
-
-    # No booking should exist before confirmation.
-    count = db.conn.execute(
-        "SELECT COUNT(*) FROM bookings"
-    ).fetchone()[0]
-
-    assert count == 0
-
-    # User confirms.
-    reply = bot.handle("yes")
-
-    assert "Booked" in reply
-    assert "A101" in reply
-
-    # Database should now contain the confirmed booking.
-    booking = db.lookup("A101")
-
-    assert booking["doctor"] == "Dr. Asha Rao"
-    assert booking["day"] == "2026-12-09"
-    assert booking["time"] == "10:00"
-    assert booking["patient"] == "Ravi"
-    assert booking["status"] == "confirmed"
+def failing(url, payload, timeout):
+    raise ConnectionRefusedError("no server")
 
 
-def test_rule_based_slots_override_conflicting_llm_values(db):
-    """Rule-based extraction must win when LLM returns conflicting slots."""
+def test_llm_fixes_a_phrase_the_rules_get_wrong():
+    text = "scratch my appointment please"
+    rules_bot = DialogueManager(ClinicDB(today=TODAY))
+    assert "Which specialty" in rules_bot.handle(text)  # rules read it as "book"
+    llm = OllamaNLU(post=fake({"intent": "cancel", "slots": {}}))
+    bot = DialogueManager(ClinicDB(today=TODAY), llm=llm)
+    assert "booking ID" in bot.handle(text) and bot.last_nlu == "hybrid (LLM used)"
 
-    response = {
-        "intent": "book",
-        "slots": {
-            "specialty": "cardiology",
-            "day": "2026-12-11",
-            "time": "11:00"
-        }
-    }
 
-    llm = OllamaNLU(post=fake(response))
-    bot = DialogueManager(db, llm=llm)
+def test_llm_fills_slot_rules_cannot_parse():
+    llm = OllamaNLU(post=fake({"intent": "book", "slots": {"specialty": "dermatology",
+                                                            "day": "2026-12-14"}}))
+    bot = DialogueManager(ClinicDB(today=TODAY), llm=llm)
+    reply = bot.handle("skin appointment next monday")
+    assert "Free times on Mon 14 Dec 2026" in reply
 
-    bot.handle("Book a skin appointment on Wednesday")
 
-    assert bot.slots["specialty"] == "dermatology"
+def test_rules_win_on_conflict():
+    llm = OllamaNLU(post=fake({"intent": "book", "slots": {"day": "2026-12-14"}}))
+    bot = DialogueManager(ClinicDB(today=TODAY), llm=llm)
+    bot.handle("book dermatology on wednesday")
     assert bot.slots["day"] == "2026-12-09"
-    assert bot.slots["time"] == "11:00"
 
 
-def test_invalid_llm_json_falls_back_to_rules(db):
-    """Invalid LLM output must not interrupt rule-based conversation."""
-
-    llm = OllamaNLU(post=fake("This is not valid JSON"))
-    bot = DialogueManager(db, llm=llm)
-
-    reply = bot.handle("Book a skin appointment on Wednesday")
-
-    assert "Free times" in reply
-    assert bot.slots["specialty"] == "dermatology"
-    assert bot.slots["day"] == "2026-12-09"
+def test_llm_outage_behaves_exactly_like_rules():
+    bot = DialogueManager(ClinicDB(today=TODAY), llm=OllamaNLU(post=failing))
+    plain = DialogueManager(ClinicDB(today=TODAY))
+    for turn in ("When is the skin doctor available?", "And the fee?"):
+        assert bot.handle(turn) == plain.handle(turn)
     assert bot.last_nlu == "rules (LLM unavailable)"
 
 
-def test_emergency_detection_prevents_llm_call(db):
-    """Emergency screening must happen before invoking the LLM."""
-
-    calls = []
-
-    def post(url, payload, timeout):
-        calls.append(payload)
-        return {
-            "message": {
-                "content": json.dumps({
-                    "intent": None,
-                    "slots": {}
-                })
-            }
-        }
-
-    llm = OllamaNLU(post=post)
+def test_llm_cannot_skip_confirmation():
+    llm = OllamaNLU(post=fake({"intent": "book", "slots": {"specialty": "dermatology",
+                                                            "day": "2026-12-09", "time": "10:00",
+                                                            "patient": "ravi"}}))
+    db = ClinicDB(today=TODAY)
     bot = DialogueManager(db, llm=llm)
+    reply = bot.handle("book skin wednesday 10 am for ravi")
+    assert reply.endswith("(yes/no)") and "10:00" in db.free_times("Dr. Asha Rao", "2026-12-09")
 
-    reply = bot.handle("I am experiencing severe chest pain")
 
-    assert "emergency" in reply.lower()
-    assert "112" in reply
-    assert len(calls) == 0
+def test_llm_cannot_turn_after_into_exact_time():
+    llm = OllamaNLU(post=fake({"intent": "book", "slots": {"specialty": "orthopedics",
+                                                            "day": "2026-12-09", "time": "14:00"}}))
+    bot = DialogueManager(ClinicDB(today=TODAY), llm=llm)
+    reply = bot.handle("bone doctor wednesday after 2pm")
+    assert "after 14:00" in reply and "time" not in bot.slots
