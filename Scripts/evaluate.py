@@ -13,7 +13,7 @@ import sklearn  # noqa: E402
 from clinic import nlu  # noqa: E402
 from clinic.db import ClinicDB  # noqa: E402
 from clinic.dialogue import DialogueManager  # noqa: E402
-from scripts.scenarios import SCENARIOS  # noqa: E402
+from Scenario import SCENARIOS  # noqa: E402
 
 TODAY = date(2026, 12, 7)
 def load(name):
